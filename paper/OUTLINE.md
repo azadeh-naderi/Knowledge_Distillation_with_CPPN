@@ -8,10 +8,15 @@ Filters but Does Not Rank").
 Target: GECCO (Evolutionary Machine Learning track) or an EML/NeurIPS
 workshop. Check the current call for page limits and deadlines.
 
-Overleaf project: https://www.overleaf.com/project/6ae3c586083ac000744a067d,
-synced with `python paper/sync_overleaf.py`. The repo owns figures/ and
-tables/ (pushed to Overleaf); Overleaf owns main.tex and references.bib
-(pulled into the repo for review and commit). Edit prose in Overleaf.
+Overleaf: the folder "CPPN Fitness Proxy" in the papers collection
+(https://www.overleaf.com/project/6a67a9720de0ec0c08dd7bcc) is the copy to
+edit (set Menu → Main document to `CPPN Fitness Proxy/main.tex`). The
+original standalone project
+(https://www.overleaf.com/project/6ae3c586083ac000744a067d) is kept for
+reference. Sync with `python paper/sync_overleaf.py` (default target: the
+collection folder; `--target standalone` for the old project). The repo
+owns figures/ and tables/ (pushed to Overleaf); Overleaf owns main.tex and
+references.bib (pulled into the repo for review and commit).
 
 All numbers: CIFAR-100, final-epoch test top-1, mean ± std over 3 seeds,
 unless noted. Figures: `python paper/make_figures.py` (reads

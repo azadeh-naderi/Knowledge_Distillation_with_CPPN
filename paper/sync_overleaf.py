@@ -9,9 +9,12 @@ integration, with each file owned by one side so neither overwrites edits:
     python paper/sync_overleaf.py            # sync, push generated files to Overleaf
     python paper/sync_overleaf.py --dry-run  # show what would change
 
-The Overleaf project is cloned once into ../overleaf-cppn-paper (next to the
-repo); git credentials for git.overleaf.com come from your credential
-manager. Prose pulled into the repo is left for you to review and commit.
+Targets (--target): "collection" (default) is the folder "CPPN Fitness
+Proxy" inside the Overleaf project holding all the papers -- the copy to
+edit from 2026-11-13 on; "standalone" is the paper's original project, kept
+for reference. Each is cloned once next to the repo; git credentials for
+git.overleaf.com come from your credential manager. Prose pulled into the
+repo is left for you to review and commit.
 """
 
 import argparse
@@ -22,8 +25,12 @@ from pathlib import Path
 
 PAPER = Path(__file__).resolve().parent
 REPO_ROOT = PAPER.parent
-OVERLEAF_URL = "https://git.overleaf.com/6ae3c586083ac000744a067d"
-DEFAULT_CLONE = REPO_ROOT.parent / "overleaf-cppn-paper"
+# target -> (Overleaf git URL, local clone, folder of the paper inside the project)
+TARGETS = {
+    "collection": ("https://git.overleaf.com/6a67a9720de0ec0c08dd7bcc", REPO_ROOT.parent / "overleaf-target",
+                   "CPPN Fitness Proxy"),
+    "standalone": ("https://git.overleaf.com/6ae3c586083ac000744a067d", REPO_ROOT.parent / "overleaf-cppn-paper", ""),
+}
 
 TO_OVERLEAF = ["figures/*.pdf", "tables/*.tex"]
 FROM_OVERLEAF = ["main.tex", "references.bib"]
@@ -48,35 +55,36 @@ def changed(src: Path, dst: Path) -> bool:
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--clone", default=str(DEFAULT_CLONE))
+    parser.add_argument("--target", choices=list(TARGETS), default="collection")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
-    clone = Path(args.clone)
+    url, clone, subdir = TARGETS[args.target]
+    folder = clone / subdir
 
     if not (clone / ".git").exists():
-        subprocess.run(["git", "clone", OVERLEAF_URL, str(clone)], check=True)
+        subprocess.run(["git", "clone", url, str(clone)], check=True)
     git(clone, "pull", "--ff-only")
 
     pushed = []
     for pattern in TO_OVERLEAF:
         for src in sorted(PAPER.glob(pattern)):
-            dst = clone / src.relative_to(PAPER)
+            dst = folder / src.relative_to(PAPER)
             if changed(src, dst):
-                pushed.append(src.relative_to(PAPER).as_posix())
+                pushed.append(dst.relative_to(clone).as_posix())
                 if not args.dry_run:
                     dst.parent.mkdir(parents=True, exist_ok=True)
                     shutil.copy2(src, dst)
 
     pulled = []
     for name in FROM_OVERLEAF:
-        src, dst = clone / name, PAPER / name
+        src, dst = folder / name, PAPER / name
         if src.exists() and changed(src, dst):
             pulled.append(name)
             if not args.dry_run:
                 shutil.copy2(src, dst)
 
     prefix = "would push" if args.dry_run else "pushed"
-    print(f"{prefix} to Overleaf: {', '.join(pushed) or 'nothing'}")
+    print(f"[{args.target}] {prefix} to Overleaf: {', '.join(pushed) or 'nothing'}")
     print(f"{'would pull' if args.dry_run else 'pulled'} from Overleaf: {', '.join(pulled) or 'nothing'}")
     if pushed and not args.dry_run:
         git(clone, "add", *pushed)
